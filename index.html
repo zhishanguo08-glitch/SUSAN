@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>搭伙 v2.0 - 找到你的专属搭子</title>
+  <style>
+    /* ===== 全局变量 & 重置 ===== */
+    :root {
+      --primary: #FF6B6B;
+      --primary-light: #FFE5E5;
+      --secondary: #4ECDC4;
+      --secondary-light: #E8F8F7;
+      --accent: #FFE66D;
+      --dark: #2C3E50;
+      --gray: #7F8C8D;
+      --light-gray: #F5F7FA;
+      --white: #FFFFFF;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+      --shadow-hover: 0 8px 30px rgba(0,0,0,0.15);
+      --radius: 16px;
+      --radius-sm: 8px;
+      --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--light-gray); color: var(--dark); overflow-x: hidden; }
+
+    /* ===== 导航栏 ===== */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      padding: 0 24px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .nav-logo .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), #FF8E53); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .nav-logo span { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab { padding: 6px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--gray); transition: var(--transition); border: none; background: none; }
+    .nav-tab:hover, .nav-tab.active { background: var(--primary-light); color: var(--primary); }
+    .nav-actions { display: flex; gap: 8px; align-items: center; }
+    .btn { padding: 8px 20px; border-radius: 20px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: var(--transition); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover { background: var(--primary-light); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #FF8E53); color: var(--white); box-shadow: 0 4px 15px rgba(255,107,107,0.3); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,107,0.4); }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--secondary), #45B7AA); display: flex; align-items: center; justify-content: center; cursor: pointer; color: white; font-weight: 700; font-size: 14px; }
+
+    /* ===== 页面容器 ===== */
+    .page { display: none; padding-top: 60px; min-height: 100vh; }
+    .page.active { display: block; }
+
+    /* ===== 首页 ===== */
+    .hero {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #FF6B6B 100%);
+      min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center;
+      text-align: center; color: white; position: relative; overflow: hidden; padding: 40px 20px;
+    }
+    .hero::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 60%); animation: rotate 20s linear infinite; }
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .floating-tag { position: absolute; background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 500; animation: float 4s ease-in-out infinite; }
+    .floating-tag:nth-child(2) { top: 15%; left: 8%; animation-delay: 0s; }
+    .floating-tag:nth-child(3) { top: 20%; right: 10%; animation-delay: 1s; }
+    .floating-tag:nth-child(4) { bottom: 25%; left: 6%; animation-delay: 2s; }
+    .floating-tag:nth-child(5) { bottom: 20%; right: 8%; animation-delay: 1.5s; }
+    .floating-tag:nth-child(6) { top: 45%; left: 3%; animation-delay: 0.5s; }
+    @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-12px); } }
+    .hero-content { position: relative; z-index: 1; max-width: 600px; }
+    .hero-emoji { font-size: 64px; margin-bottom: 16px; display: block; }
+    .hero h1 { font-size: clamp(32px, 6vw, 56px); font-weight: 800; line-height: 1.2; margin-bottom: 16px; }
+    .hero h1 span { background: linear-gradient(135deg, #FFE66D, #FF8E53); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 18px; opacity: 0.9; margin-bottom: 36px; line-height: 1.6; }
+    .hero-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .btn-hero { padding: 14px 32px; border-radius: 50px; border: none; cursor: pointer; font-size: 16px; font-weight: 700; transition: var(--transition); }
+    .btn-hero-main { background: white; color: var(--primary); box-shadow: 0 8px 30px rgba(0,0,0,0.2); }
+    .btn-hero-main:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+    .btn-hero-sub { background: rgba(255,255,255,0.2); color: white; border: 2px solid rgba(255,255,255,0.5); backdrop-filter: blur(8px); }
+    .btn-hero-sub:hover { background: rgba(255,255,255,0.3); }
+
+    .features-section { padding: 80px 24px; max-width: 1100px; margin: 0 auto; }
+    .section-title { text-align: center; margin-bottom: 48px; }
+    .section-title h2 { font-size: 32px; font-weight: 800; color: var(--dark); margin-bottom: 8px; }
+    .section-title p { color: var(--gray); font-size: 16px; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+    .feature-card { background: var(--white); border-radius: var(--radius); padding: 32px 24px; box-shadow: var(--shadow); transition: var(--transition); text-align: center; }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+    .feature-icon { font-size: 48px; margin-bottom: 16px; }
+    .feature-card h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--dark); }
+    .feature-card p { color: var(--gray); font-size: 14px; line-height: 1.6; }
+
+    .tags-section { background: var(--white); padding: 80px 24px; }
+    .tags-section .inner { max-width: 1100px; margin: 0 auto; }
+    .tag-category { margin-bottom: 40px; }
+    .tag-category h3 { font-size: 18px; font-weight: 700; margin-bottom: 16px; color: var(--dark); display: flex; align-items: center; gap: 8px; }
+    .tags-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .tag-pill { padding: 8px 18px; border-radius: 50px; font-size: 13px; font-weight: 500; cursor: pointer; transition: var(--transition); border: 1.5px solid transparent; }
+    .tag-sport { background: #FFF3E0; color: #E65100; border-color: #FFB74D; }
+    .tag-sport:hover, .tag-sport.selected { background: #E65100; color: white; }
+    .tag-art { background: #F3E5F5; color: #7B1FA2; border-color: #CE93D8; }
+    .tag-art:hover, .tag-art.selected { background: #7B1FA2; color: white; }
+    .tag-outdoor { background: #E8F5E9; color: #2E7D32; border-color: #81C784; }
+    .tag-outdoor:hover, .tag-outdoor.selected { background: #2E7D32; color: white; }
+    .tag-food { background: #FFF8E1; color: #F57F17; border-color: #FFD54F; }
+    .tag-food:hover, .tag-food.selected { background: #F57F17; color: white; }
+    .tag-study { background: #E3F2FD; color: #1565C0; border-color: #90CAF9; }
+    .tag-study:hover, .tag-study.selected { background: #1565C0; color: white; }
+    .tag-game { background: #FCE4EC; color: #880E4F; border-color: #F48FB1; }
+    .tag-game:hover, .tag-game.selected { background: #880E4F; color: white; }
+
+    /* ===== 登录/注册 ===== */
+    .auth-page { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .auth-card { background: white; border-radius: 24px; padding: 40px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+    .auth-tabs { display: flex; background: var(--light-gray); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 32px; }
+    .auth-tab { flex: 1; padding: 10px; text-align: center; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--gray); transition: var(--transition); }
+    .auth-tab.active { background: white; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: block; font-size: 14px; font-weight: 600; color: var(--dark); margin-bottom: 8px; }
+    .form-input { width: 100%; padding: 12px 16px; border: 1.5px solid #E0E0E0; border-radius: var(--radius-sm); font-size: 15px; transition: var(--transition); outline: none; }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255,107,107,0.1); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .gender-options { display: flex; gap: 10px; }
+    .gender-btn { flex: 1; padding: 10px; border: 1.5px solid #E0E0E0; border-radius: var(--radius-sm); text-align: center; cursor: pointer; font-size: 14px; transition: var(--transition); }
+    .gender-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
+    .avatar-upload { width: 100px; height: 100px; border-radius: 50%; border: 3px dashed #E0E0E0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; margin: 0 auto 20px; transition: var(--transition); font-size: 13px; color: var(--gray); gap: 4px; }
+    .avatar-upload:hover { border-color: var(--primary); color: var(--primary); }
+    .avatar-upload span { font-size: 28px; }
+    .step-indicator { display: flex; gap: 8px; margin-bottom: 32px; }
+    .step { flex: 1; height: 4px; border-radius: 2px; background: #E0E0E0; transition: var(--transition); }
+    .step.done { background: var(--primary); }
+    .step.active { background: linear-gradient(90deg, var(--primary), #FF8E53); }
+
+    /* ===== 广场页 ===== */
+    .square-page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .square-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: gap; gap: 12px; }
+    .square-header h2 { font-size: 24px; font-weight: 800; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; padding: 16px; background: white; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .filter-chip { padding: 6px 14px; border-radius: 50px; font-size: 13px; font-weight: 500; cursor: pointer; transition: var(--transition); background: var(--light-gray); color: var(--gray); border: 1.5px solid transparent; }
+    .filter-chip:hover, .filter-chip.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .buddy-card { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: var(--transition); cursor: pointer; }
+    .buddy-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+    .card-banner { height: 80px; background: linear-gradient(135deg, var(--primary), #FF8E53); position: relative; display: flex; align-items: flex-end; padding: 12px; }
+    .card-banner.sport { background: linear-gradient(135deg, #FF6B6B, #FF8E53); }
+    .card-banner.art { background: linear-gradient(135deg, #A855F7, #EC4899); }
+    .card-banner.outdoor { background: linear-gradient(135deg, #10B981, #34D399); }
+    .card-banner.food { background: linear-gradient(135deg, #F59E0B, #FBBF24); }
+    .card-banner.study { background: linear-gradient(135deg, #3B82F6, #60A5FA); }
+    .card-banner.game { background: linear-gradient(135deg, #8B5CF6, #A78BFA); }
+    .card-tag-badge { background: rgba(255,255,255,0.25); backdrop-filter: blur(4px); padding: 4px 10px; border-radius: 50px; font-size: 12px; color: white; font-weight: 600; }
+    .card-body { padding: 20px; }
+    .card-user { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .card-avatar { width: 46px; height: 46px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 20px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea, #764ba2); color: white; font-weight: 700; font-size: 18px; margin-top: -34px; position: relative; }
+    .card-name { font-weight: 700; font-size: 15px; }
+    .card-meta { font-size: 12px; color: var(--gray); margin-top: 2px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--dark); }
+    .card-desc { font-size: 13px; color: var(--gray); line-height: 1.6; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-info { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-info-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gray); }
+    .card-actions { display: flex; gap: 8px; }
+    .card-btn { flex: 1; padding: 8px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: var(--transition); }
+    .card-btn-primary { background: var(--primary-light); color: var(--primary); }
+    .card-btn-primary:hover { background: var(--primary); color: white; }
+    .card-btn-secondary { background: var(--light-gray); color: var(--gray); }
+    .card-btn-secondary:hover { background: var(--secondary-light); color: var(--secondary); }
+
+    /* 发布按钮 */
+    .fab { position: fixed; bottom: 32px; right: 32px; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; font-size: 28px; border: none; cursor: pointer; box-shadow: 0 6px 20px rgba(255,107,107,0.4); display: flex; align-items: center; justify-content: center; transition: var(--transition); z-index: 100; }
+    .fab:hover { transform: scale(1.1) rotate(90deg); box-shadow: 0 10px 30px rgba(255,107,107,0.5); }
+
+    /* ===== 匹配页 ===== */
+    .match-page { max-width: 900px; margin: 0 auto; padding: 24px; }
+    .match-header { text-align: center; margin-bottom: 32px; }
+    .match-header h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .match-header p { color: var(--gray); }
+    .match-setup { background: white; border-radius: var(--radius); padding: 32px; box-shadow: var(--shadow); margin-bottom: 24px; }
+    .match-setup h3 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+    .match-tags-select { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .match-tag { padding: 8px 16px; border-radius: 50px; font-size: 13px; font-weight: 500; cursor: pointer; transition: var(--transition); border: 1.5px solid #E0E0E0; background: white; color: var(--gray); }
+    .match-tag.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    .btn-match { width: 100%; padding: 14px; border-radius: var(--radius-sm); background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; border: none; font-size: 16px; font-weight: 700; cursor: pointer; transition: var(--transition); }
+    .btn-match:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,107,107,0.4); }
+    .match-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+    .match-person { background: white; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); text-align: center; transition: var(--transition); }
+    .match-person:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+    .match-avatar { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 36px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; font-weight: 700; font-size: 28px; }
+    .match-score { display: inline-block; padding: 4px 12px; border-radius: 50px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; margin-bottom: 12px; }
+    .match-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .match-info { font-size: 13px; color: var(--gray); margin-bottom: 12px; }
+    .match-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+    .match-tag-sm { padding: 3px 8px; border-radius: 50px; font-size: 11px; background: var(--primary-light); color: var(--primary); font-weight: 500; }
+    .match-rating { display: flex; justify-content: center; gap: 2px; margin-bottom: 16px; font-size: 14px; }
+    .btn-connect { width: 100%; padding: 10px; border-radius: var(--radius-sm); background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; border: none; font-size: 14px; font-weight: 700; cursor: pointer; transition: var(--transition); }
+    .btn-connect:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(255,107,107,0.3); }
+
+    /* ===== 个人页 ===== */
+    .profile-page { max-width: 700px; margin: 0 auto; padding: 24px; }
+    .profile-card { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 24px; }
+    .profile-banner { height: 140px; background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #FF6B6B 100%); }
+    .profile-info { padding: 0 24px 24px; position: relative; }
+    .profile-avatar-wrap { position: relative; display: inline-block; margin-top: -44px; margin-bottom: 12px; }
+    .profile-avatar { width: 88px; height: 88px; border-radius: 50%; border: 4px solid white; background: linear-gradient(135deg, var(--secondary), var(--primary)); display: flex; align-items: center; justify-content: center; font-size: 36px; color: white; font-weight: 700; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+    .profile-edit-btn { position: absolute; bottom: 0; right: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; border: 2px solid white; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .profile-name { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .profile-sub { font-size: 14px; color: var(--gray); margin-bottom: 12px; }
+    .profile-stats { display: flex; gap: 24px; margin-bottom: 16px; }
+    .stat-item { text-align: center; }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-label { font-size: 12px; color: var(--gray); }
+    .profile-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .profile-tag { padding: 5px 12px; border-radius: 50px; font-size: 13px; font-weight: 500; background: var(--primary-light); color: var(--primary); }
+    .profile-bio { font-size: 14px; color: var(--gray); line-height: 1.6; padding: 12px; background: var(--light-gray); border-radius: var(--radius-sm); }
+    .section-card { background: white; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .section-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .activity-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--light-gray); }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .activity-text { flex: 1; }
+    .activity-text strong { font-size: 14px; display: block; }
+    .activity-text span { font-size: 12px; color: var(--gray); }
+    .activity-status { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 50px; }
+    .status-open { background: #E8F5E9; color: #2E7D32; }
+    .status-done { background: var(--light-gray); color: var(--gray); }
+
+    /* ===== 发布弹窗 ===== */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: var(--transition); }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal { background: white; border-radius: 24px; padding: 32px; width: 100%; max-width: 500px; transform: scale(0.95) translateY(20px); transition: var(--transition); }
+    .modal-overlay.show .modal { transform: scale(1) translateY(0); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .modal-header h3 { font-size: 20px; font-weight: 800; }
+    .modal-close { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--light-gray); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+    .modal-close:hover { background: var(--primary-light); color: var(--primary); }
+    .time-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .time-opt { padding: 8px; border: 1.5px solid #E0E0E0; border-radius: var(--radius-sm); text-align: center; cursor: pointer; font-size: 13px; transition: var(--transition); }
+    .time-opt.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 600; }
+
+    /* ===== 消息页 ===== */
+    .msg-page { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 280px 1fr; gap: 0; background: white; border-radius: var(--radius); box-shadow: var(--shadow); height: calc(100vh - 108px); overflow: hidden; }
+    .msg-list { border-right: 1px solid var(--light-gray); overflow-y: auto; }
+    .msg-list-header { padding: 20px 16px 12px; font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--light-gray); }
+    .msg-item { padding: 14px 16px; display: flex; gap: 12px; cursor: pointer; transition: var(--transition); border-bottom: 1px solid var(--light-gray); }
+    .msg-item:hover, .msg-item.active { background: var(--primary-light); }
+    .msg-item-avatar { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; font-weight: 700; }
+    .msg-item-info { flex: 1; min-width: 0; }
+    .msg-item-name { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .msg-item-time { font-size: 11px; color: var(--gray); }
+    .msg-item-last { font-size: 12px; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg-badge { background: var(--primary); color: white; font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+    .chat-area { display: flex; flex-direction: column; }
+    .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--light-gray); display: flex; align-items: center; gap: 12px; }
+    .chat-header-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; font-weight: 700; }
+    .chat-header-info strong { font-size: 15px; }
+    .chat-header-info span { font-size: 12px; color: #4CAF50; display: block; }
+    .chat-msgs { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .chat-bubble { max-width: 70%; }
+    .chat-bubble.me { align-self: flex-end; }
+    .chat-bubble.other { align-self: flex-start; }
+    .bubble-text { padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.5; }
+    .me .bubble-text { background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; border-bottom-right-radius: 4px; }
+    .other .bubble-text { background: var(--light-gray); color: var(--dark); border-bottom-left-radius: 4px; }
+    .bubble-time { font-size: 11px; color: var(--gray); margin-top: 4px; text-align: right; }
+    .other .bubble-time { text-align: left; }
+    .chat-input-area { padding: 16px 20px; border-top: 1px solid var(--light-gray); display: flex; gap: 10px; }
+    .chat-input { flex: 1; padding: 10px 16px; border: 1.5px solid #E0E0E0; border-radius: 24px; font-size: 14px; outline: none; transition: var(--transition); }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-send { padding: 10px 20px; background: linear-gradient(135deg, var(--primary), #FF8E53); color: white; border: none; border-radius: 24px; cursor: pointer; font-size: 14px; font-weight: 600; transition: var(--transition); }
+    .chat-send:hover { transform: scale(1.05); }
+
+    /* ===== 空状态 ===== */
+    .empty-state { text-align: center; padding: 80px 20px; color: var(--gray); }
+    .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--dark); }
+    .empty-state p { font-size: 14px; }
+
+    /* ===== 通知点 ===== */
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); display: inline-block; }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 768px) {
+      .features-grid { grid-template-columns: 1fr 1fr; }
+      .msg-page { grid-template-columns: 1fr; }
+      .msg-list { display: none; }
+      .nav-tabs { display: none; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 28px; }
+    }
+
+    /* ===== 滚动条 ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #E0E0E0; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #BDBDBD; }
+
+    /* ===== 加载动画 ===== */
+    .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius-sm); }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+    /* toast提示 */
+    .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--dark); color: white; padding: 10px 20px; border-radius: 50px; font-size: 14px; font-weight: 500; z-index: 9999; opacity: 0; transition: var(--transition); pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ===== v2.0 新增: 地图/附近模块 ===== */
+    .nearby-bar { background: linear-gradient(135deg, #E3F2FD, #E8F5E9); border: 1.5px solid #90CAF9; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .nearby-bar .location-info { display: flex; align-items: center; gap: 10px; }
+    .nearby-bar .loc-icon { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #3B82F6, #10B981); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .nearby-bar .loc-text strong { font-size: 14px; color: var(--dark); display: block; }
+    .nearby-bar .loc-text span { font-size: 12px; color: var(--gray); }
+    .nearby-bar .loc-actions { display: flex; gap: 8px; }
+    .loc-btn { padding: 6px 14px; border-radius: 50px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; transition: var(--transition); }
+    .loc-btn-primary { background: linear-gradient(135deg, #3B82F6, #10B981); color: white; }
+    .loc-btn-primary:hover { transform: scale(1.03); }
+    .loc-btn-secondary { background: white; color: var(--gray); border: 1.5px solid #E0E0E0; }
+    .map-section { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .map-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--light-gray); }
+    .map-header h3 { font-size: 15px; font-weight: 700; }
+    .map-container { position: relative; height: 280px; background: linear-gradient(160deg, #E8F4FD 0%, #D4EDDA 100%); overflow: hidden; }
+    .map-bg-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(59,130,246,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.06) 1px, transparent 1px); background-size: 40px 40px; }
+    .map-road-h { position: absolute; background: rgba(255,255,255,0.7); height: 8px; left: 0; right: 0; border-radius: 4px; }
+    .map-road-v { position: absolute; background: rgba(255,255,255,0.7); width: 8px; top: 0; bottom: 0; border-radius: 4px; }
+    .map-pin { position: absolute; transform: translate(-50%, -100%); cursor: pointer; transition: var(--transition); z-index: 2; }
+    .map-pin:hover { transform: translate(-50%, -100%) scale(1.15); z-index: 10; }
+    .map-pin .pin-bubble { background: white; border-radius: 12px; padding: 6px 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 6px; white-space: nowrap; border: 2px solid; font-size: 12px; font-weight: 600; min-width: 80px; }
+    .map-pin .pin-tail { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; margin: 0 auto; }
+    .map-pin-me { position: absolute; transform: translate(-50%, -50%); z-index: 5; }
+    .map-me-dot { width: 16px; height: 16px; border-radius: 50%; background: #3B82F6; border: 3px solid white; box-shadow: 0 0 0 6px rgba(59,130,246,0.2), 0 4px 10px rgba(0,0,0,0.2); animation: pulse-dot 2s ease-in-out infinite; }
+    @keyframes pulse-dot { 0%,100%{box-shadow: 0 0 0 6px rgba(59,130,246,0.2),0 4px 10px rgba(0,0,0,0.2);} 50%{box-shadow: 0 0 0 12px rgba(59,130,246,0.08),0 4px 10px rgba(0,0,0,0.2);} }
+    .map-legend { position: absolute; bottom: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .legend-item { background: rgba(255,255,255,0.9); backdrop-filter: blur(4px); padding: 4px 10px; border-radius: 50px; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .nearby-user-list { padding: 12px; display: flex; gap: 10px; overflow-x: auto; padding-bottom: 16px; }
+    .nearby-user-chip { background: var(--light-gray); border-radius: var(--radius); padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: var(--transition); white-space: nowrap; border: 1.5px solid transparent; flex-shrink: 0; }
+    .nearby-user-chip:hover { background: var(--primary-light); border-color: var(--primary); }
+    .nearby-chip-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: white; font-weight: 700; flex-shrink: 0; }
+    .nearby-chip-info strong { font-size: 13px; display: block; }
+    .nearby-chip-info span { font-size: 11px; color: var(--gray); }
+    .nearby-dist { font-size: 11px; font-weight: 600; color: #3B82F6; background: #E3F2FD; padding: 2px 6px; border-radius: 50px; }
+
+    /* ===== v2.0 新增: 真实头像上传 ===== */
+    .avatar-preview-wrap { position: relative; width: 100px; height: 100px; margin: 0 auto 20px; }
+    .avatar-preview { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); display: none; }
+    .avatar-upload-btn { width: 100px; height: 100px; border-radius: 50%; border: 3px dashed #E0E0E0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); font-size: 13px; color: var(--gray); gap: 4px; background: white; }
+    .avatar-upload-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .avatar-upload-btn .upload-icon { font-size: 28px; }
+    .avatar-change-overlay { position: absolute; bottom: 0; right: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: white; border: 2px solid white; font-size: 13px; display: none; align-items: center; justify-content: center; cursor: pointer; }
+    #fileInput { display: none; }
+
+    /* ===== v2.0 新增: 推广落地页 ===== */
+    .promo-page { max-width: 800px; margin: 0 auto; padding: 24px; }
+    .promo-hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 60%, #FF6B6B 100%); border-radius: 24px; padding: 48px 32px; text-align: center; color: white; margin-bottom: 32px; position: relative; overflow: hidden; }
+    .promo-hero::before { content: ''; position: absolute; top: -30%; right: -10%; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,0.06); }
+    .promo-hero h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+    .promo-hero p { font-size: 15px; opacity: 0.9; margin-bottom: 28px; line-height: 1.6; }
+    .promo-qr-area { display: flex; gap: 24px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .qr-box { background: white; border-radius: 16px; padding: 20px; text-align: center; min-width: 160px; }
+    .qr-code { width: 120px; height: 120px; margin: 0 auto 10px; background: white; border: 2px solid #E0E0E0; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .qr-code canvas { display: block; }
+    .qr-label { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 4px; }
+    .qr-sub { font-size: 11px; color: var(--gray); }
+    .promo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .promo-stat { background: white; border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: var(--shadow); }
+    .promo-stat .num { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .promo-stat .lbl { font-size: 13px; color: var(--gray); margin-top: 4px; }
+    .promo-steps { background: white; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 24px; }
+    .promo-steps h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+    .promo-step-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+    .promo-step-item { text-align: center; padding: 16px; background: var(--light-gray); border-radius: var(--radius-sm); }
+    .promo-step-icon { font-size: 32px; margin-bottom: 8px; }
+    .promo-step-item strong { font-size: 14px; display: block; margin-bottom: 4px; }
+    .promo-step-item span { font-size: 12px; color: var(--gray); }
+    .share-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+    .share-btn { flex: 1; min-width: 120px; padding: 12px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-size: 14px; font-weight: 600; transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .share-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .share-wechat { background: #07C160; color: white; }
+    .share-link { background: var(--primary-light); color: var(--primary); border: 1.5px solid var(--primary); }
+    .share-poster { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+    .invite-card { background: linear-gradient(135deg, #FFF8E1, #FFF3E0); border: 2px solid #FFD54F; border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
+    .invite-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: #E65100; }
+    .invite-code-wrap { display: flex; gap: 10px; align-items: center; }
+    .invite-code { font-size: 22px; font-weight: 800; color: var(--primary); letter-spacing: 4px; background: white; padding: 10px 20px; border-radius: var(--radius-sm); border: 2px dashed var(--primary); flex: 1; text-align: center; }
+    .copy-btn { padding: 10px 16px; border-radius: var(--radius-sm); background: var(--primary); color: white; border: none; cursor: pointer; font-size: 13px; font-weight: 700; transition: var(--transition); }
+    .copy-btn:hover { transform: scale(1.05); }
+    .invite-tips { margin-top: 12px; font-size: 13px; color: var(--gray); }
+    .invite-tips li { margin-bottom: 4px; }
+
+    /* 版本标记 */
+    .version-badge { position: fixed; bottom: 96px; right: 32px; background: rgba(0,0,0,0.6); color: white; font-size: 11px; padding: 4px 10px; border-radius: 50px; z-index: 99; }
+  </style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">
+    <div class="logo-icon">🤝</div>
+    <span>搭伙</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home');setActiveTab(this)">首页</button>
+    <button class="nav-tab" onclick="showPage('square');setActiveTab(this)">搭子广场</button>
+    <button class="nav-tab" onclick="showPage('match');setActiveTab(this)">智能匹配</button>
+    <button class="nav-tab" onclick="showPage('messages');setActiveTab(this)">消息</button>
+    <button class="nav-tab" onclick="showPage('promo');setActiveTab(this)">📢 推广</button>
+  </div>
+  <div class="nav-actions" id="navActions">
+    <button class="btn btn-outline" onclick="showPage('auth');setLoginMode('login')">登录</button>
+    <button class="btn btn-primary" onclick="showPage('auth');setLoginMode('register')">加入搭伙</button>
+  </div>
+</nav>
+
+<!-- toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== 首页 ===== -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="floating-tag">🏸 找羽毛球搭子</div>
+    <div class="floating-tag">🎨 拼豆搭子招募中</div>
+    <div class="floating-tag">🌳 逛公园搭子</div>
+    <div class="floating-tag">📸 拍照搭子</div>
+    <div class="floating-tag">🎵 唱歌搭子</div>
+    <div class="hero-content">
+      <span class="hero-emoji">🤝</span>
+      <h1>找到你的<span>专属搭子</span><br>从此不再独行</h1>
+      <p>无论是运动、娱乐、学习还是探索美食<br>搭伙帮你在新环境快速找到志同道合的伙伴</p>
+      <div class="hero-btns">
+        <button class="btn-hero btn-hero-main" onclick="showPage('square');setActiveTab(document.querySelectorAll('.nav-tab')[1])">📋 浏览搭子广场</button>
+        <button class="btn-hero btn-hero-sub" onclick="showPage('match');setActiveTab(document.querySelectorAll('.nav-tab')[2])">✨ 智能匹配搭子</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 功能特色 -->
+  <div class="features-section">
+    <div class="section-title">
+      <h2>为什么选择搭伙？</h2>
+      <p>专为「找不到伴」的你量身打造</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>精准兴趣匹配</h3>
+        <p>通过兴趣标签智能匹配，找到与你真正志同道合的搭子，不再将就</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🛡️</div>
+        <h3>实名认证安全</h3>
+        <p>学校/地区认证 + 信誉评分体系，搭子的可靠性看得见摸得着</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📍</div>
+        <h3>附近优先推荐</h3>
+        <p>基于位置与学校范围优先匹配，减少出行成本，约出去更方便</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⭐</div>
+        <h3>信誉口碑体系</h3>
+        <p>每次搭子活动后互相评价，爽约记录透明可查，保障体验质量</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <h3>时间灵活对接</h3>
+        <p>发布时标注空闲时间段，只匹配时间重合的搭子，减少无效沟通</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👥</div>
+        <h3>兴趣小圈子</h3>
+        <p>同类爱好者组建专属圈子，长期稳定搭子团，告别每次重新找人</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 标签展示 -->
+  <div class="tags-section">
+    <div class="inner">
+      <div class="section-title">
+        <h2>你想找什么搭子？</h2>
+        <p>点击标签，立刻开始匹配</p>
+      </div>
+      <div class="tag-category">
+        <h3>🏅 运动健身</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'羽毛球')">🏸 羽毛球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'篮球')">🏀 篮球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'足球')">⚽ 足球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'网球')">🎾 网球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'游泳')">🏊 游泳</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'跑步')">🏃 跑步</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'骑行')">🚴 骑行</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'健身')">💪 健身</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'乒乓球')">🏓 乒乓球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'排球')">🏐 排球</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'瑜伽')">🧘 瑜伽</span>
+          <span class="tag-pill tag-sport" onclick="quickSearch(this,'攀岩')">🧗 攀岩</span>
+        </div>
+      </div>
+      <div class="tag-category">
+        <h3>🎨 文艺创作</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'拼豆')">🎨 拼豆</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'唱歌')">🎤 唱歌</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'拍照')">📸 拍照</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'绘画')">🖌️ 绘画</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'舞蹈')">💃 舞蹈</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'乐器')">🎸 乐器</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'手工')">✂️ 手工</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'摄影')">📷 摄影</span>
+          <span class="tag-pill tag-art" onclick="quickSearch(this,'读书')">📚 读书分享</span>
+        </div>
+      </div>
+      <div class="tag-category">
+        <h3>🌿 户外探索</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'逛公园')">🌳 逛公园</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'露营')">⛺ 露营</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'爬山')">🏔️ 爬山</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'徒步')">🥾 徒步</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'逛街')">🛍️ 逛街</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'看展')">🏛️ 看展</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'观影')">🎬 观影</span>
+          <span class="tag-pill tag-outdoor" onclick="quickSearch(this,'旅行')">✈️ 旅行搭子</span>
+        </div>
+      </div>
+      <div class="tag-category">
+        <h3>🍜 吃喝玩乐</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'探店')">🍣 美食探店</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'下午茶')">☕ 下午茶</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'烧烤')">🍖 烧烤</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'火锅')">🍲 火锅</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'酒吧')">🍹 酒吧</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'密室逃脱')">🔐 密室逃脱</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'桌游')">🎲 桌游</span>
+          <span class="tag-pill tag-food" onclick="quickSearch(this,'剧本杀')">🎭 剧本杀</span>
+        </div>
+      </div>
+      <div class="tag-category">
+        <h3>📖 学习成长</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-study" onclick="quickSearch(this,'自习')">📝 自习搭子</span>
+          <span class="tag-pill tag-study" onclick="quickSearch(this,'考研')">🎓 考研搭子</span>
+          <span class="tag-pill tag-study" onclick="quickSearch(this,'语言学习')">🗣️ 语言交流</span>
+          <span class="tag-pill tag-study" onclick="quickSearch(this,'论文')">📄 论文互助</span>
+          <span class="tag-pill tag-study" onclick="quickSearch(this,'实习求职')">💼 求职内推</span>
+        </div>
+      </div>
+      <div class="tag-category">
+        <h3>🎮 游戏竞技</h3>
+        <div class="tags-row">
+          <span class="tag-pill tag-game" onclick="quickSearch(this,'网游')">🕹️ 网络游戏</span>
+          <span class="tag-pill tag-game" onclick="quickSearch(this,'手游')">📱 手游开黑</span>
+          <span class="tag-pill tag-game" onclick="quickSearch(this,'电竞')">🏆 电竞对战</span>
+          <span class="tag-pill tag-game" onclick="quickSearch(this,'棋牌')">♟️ 棋牌</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 广场页 ===== -->
+<div class="page" id="page-square">
+  <div class="square-page">
+    <div class="square-header">
+      <h2>🌟 搭子广场</h2>
+      <button class="btn btn-primary" onclick="openModal()">+ 发布需求</button>
+    </div>
+
+    <!-- v2.0 定位栏 -->
+    <div class="nearby-bar" id="nearbyBar">
+      <div class="location-info">
+        <div class="loc-icon">📍</div>
+        <div class="loc-text">
+          <strong id="locDisplay">点击获取当前位置</strong>
+          <span id="locSub">开启定位，优先看附近搭子</span>
+        </div>
+      </div>
+      <div class="loc-actions">
+        <button class="loc-btn loc-btn-primary" onclick="getLocation()">📡 获取位置</button>
+        <button class="loc-btn loc-btn-secondary" onclick="showMapSection()">🗺️ 看地图</button>
+      </div>
+    </div>
+
+    <!-- v2.0 地图区块（默认折叠） -->
+    <div class="map-section" id="mapSection" style="display:none">
+      <div class="map-header">
+        <h3>📍 附近的搭子</h3>
+        <button class="loc-btn loc-btn-secondary" onclick="hideMapSection()" style="font-size:12px">收起</button>
+      </div>
+      <div class="map-container" id="mapContainer">
+        <div class="map-bg-grid"></div>
+        <!-- 路 -->
+        <div class="map-road-h" style="top:40%"></div>
+        <div class="map-road-h" style="top:68%"></div>
+        <div class="map-road-v" style="left:30%"></div>
+        <div class="map-road-v" style="left:65%"></div>
+        <!-- 我的位置 -->
+        <div class="map-pin-me" style="left:48%;top:50%"><div class="map-me-dot"></div></div>
+        <!-- 搭子标记（动态生成） -->
+        <div id="mapPins"></div>
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#3B82F6"></div>我的位置</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#FF6B6B"></div>运动</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#A855F7"></div>文艺</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#10B981"></div>户外</div>
+        </div>
+      </div>
+      <!-- 附近搭子横向列表 -->
+      <div class="nearby-user-list" id="nearbyUserList"></div>
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-chip active" onclick="filterCards('all',this)">全部</span>
+      <span class="filter-chip" onclick="filterCards('sport',this)">🏅 运动</span>
+      <span class="filter-chip" onclick="filterCards('art',this)">🎨 文艺</span>
+      <span class="filter-chip" onclick="filterCards('outdoor',this)">🌿 户外</span>
+      <span class="filter-chip" onclick="filterCards('food',this)">🍜 吃喝</span>
+      <span class="filter-chip" onclick="filterCards('study',this)">📖 学习</span>
+      <span class="filter-chip" onclick="filterCards('game',this)">🎮 游戏</span>
+      <span class="filter-chip" onclick="filterCards('nearby',this)">📍 附近</span>
+    </div>
+    <div class="cards-grid" id="cardsGrid">
+      <!-- 动态生成 -->
+    </div>
+  </div>
+  <button class="fab" onclick="openModal()">+</button>
+</div>
+
+<!-- ===== 匹配页 ===== -->
+<div class="page" id="page-match">
+  <div class="match-page">
+    <div class="match-header">
+      <h2>✨ 智能匹配搭子</h2>
+      <p>选择你感兴趣的活动，我们帮你找到最匹配的伙伴</p>
+    </div>
+    <div class="match-setup">
+      <h3>🎯 选择你想找的搭子类型</h3>
+      <div class="match-tags-select" id="matchTagsContainer">
+        <!-- 动态生成 -->
+      </div>
+      <div class="form-group">
+        <label class="form-label">📍 所在区域</label>
+        <select class="form-input" id="matchLocation">
+          <option>🏫 校内优先</option>
+          <option>📍 附近5公里</option>
+          <option>🌆 同城</option>
+          <option>🌍 不限</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">⏰ 空闲时间</label>
+          <select class="form-input" id="matchTime">
+            <option>随时都行</option>
+            <option>工作日白天</option>
+            <option>工作日晚上</option>
+            <option>周末</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">👥 性别偏好</label>
+          <select class="form-input" id="matchGender">
+            <option>不限</option>
+            <option>女生优先</option>
+            <option>男生优先</option>
+            <option>同性别</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-match" onclick="doMatch()">🔍 开始匹配</button>
+    </div>
+    <div class="match-results" id="matchResults"></div>
+  </div>
+</div>
+
+<!-- ===== 消息页 ===== -->
+<div class="page" id="page-messages">
+  <div style="max-width:900px;margin:0 auto;padding:24px;">
+    <div class="msg-page">
+      <div class="msg-list">
+        <div class="msg-list-header">消息</div>
+        <div id="msgList"></div>
+      </div>
+      <div class="chat-area" id="chatArea">
+        <div class="empty-state" style="margin:auto">
+          <div class="icon">💬</div>
+          <h3>选择一个会话</h3>
+          <p>与你的搭子开始聊天吧</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 个人页 ===== -->
+<div class="page" id="page-profile">
+  <div class="profile-page">
+    <div class="profile-card">
+      <div class="profile-banner"></div>
+      <div class="profile-info">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar" id="profileAvatarDisplay">郭</div>
+          <input type="file" id="profileFileInput" accept="image/*" style="display:none" onchange="handleProfileAvatar(this)" />
+          <button class="profile-edit-btn" onclick="document.getElementById('profileFileInput').click()">✏️</button>
+        </div>
+        <div class="profile-name" id="profileNameDisplay">郭芷珊</div>
+        <div class="profile-sub" id="profileSubDisplay">🏫 研究生在读 · 📍 广州</div>
+        <div class="profile-stats">
+          <div class="stat-item"><div class="stat-num" id="statPosts">0</div><div class="stat-label">发布</div></div>
+          <div class="stat-item"><div class="stat-num" id="statBuddy">0</div><div class="stat-label">搭子数</div></div>
+          <div class="stat-item"><div class="stat-num" id="statRating">5.0</div><div class="stat-label">评分</div></div>
+        </div>
+        <div class="profile-tags" id="profileTagsDisplay">
+          <span class="profile-tag">📸 拍照</span>
+          <span class="profile-tag">🌳 逛公园</span>
+          <span class="profile-tag">📝 自习</span>
+        </div>
+        <div class="profile-bio" id="profileBioDisplay">还没有填写个性签名，点击编辑让大家更了解你 ✨</div>
+      </div>
+    </div>
+    <div class="section-card">
+      <h3>📋 我的搭子记录</h3>
+      <div id="myActivities">
+        <div class="empty-state" style="padding:40px 20px">
+          <div class="icon" style="font-size:40px">🔖</div>
+          <h3>还没有记录</h3>
+          <p>去广场发布第一个搭子需求吧！</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 登录/注册 ===== -->
+<div class="page" id="page-auth">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="loginTab" onclick="setLoginMode('login')">登录</div>
+        <div class="auth-tab" id="registerTab" onclick="setLoginMode('register')">注册</div>
+      </div>
+
+      <!-- 登录表单 -->
+      <div id="loginForm">
+        <div class="form-group">
+          <label class="form-label">手机号 / 邮箱</label>
+          <input class="form-input" type="text" placeholder="请输入手机号或邮箱" id="loginAccount" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <input class="form-input" type="password" placeholder="请输入密码" id="loginPassword" />
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;border-radius:var(--radius-sm);margin-top:8px" onclick="doLogin()">登录搭伙</button>
+        <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--gray)">还没有账号？<a href="#" style="color:var(--primary);text-decoration:none;font-weight:600" onclick="setLoginMode('register')">立即注册</a></p>
+      </div>
+
+      <!-- 注册表单 -->
+      <div id="registerForm" style="display:none">
+        <div class="step-indicator">
+          <div class="step active" id="step1"></div>
+          <div class="step" id="step2"></div>
+          <div class="step" id="step3"></div>
+        </div>
+
+        <!-- 步骤1：基本信息 -->
+        <div id="regStep1">
+          <!-- v2.0 真实头像上传 -->
+          <input type="file" id="fileInput" accept="image/*" onchange="handleAvatarUpload(this)" />
+          <div class="avatar-preview-wrap">
+            <img class="avatar-preview" id="avatarPreview" src="" alt="头像预览" onclick="document.getElementById('fileInput').click()" />
+            <div class="avatar-upload-btn" id="avatarUploadBtn" onclick="document.getElementById('fileInput').click()">
+              <span class="upload-icon">📷</span>
+              <span style="font-size:12px">上传头像</span>
+            </div>
+            <div class="avatar-change-overlay" id="avatarChangeOverlay" onclick="document.getElementById('fileInput').click()">✏️</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">昵称</label>
+            <input class="form-input" type="text" placeholder="给自己起个好听的名字" id="regNickname" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">年龄</label>
+              <input class="form-input" type="number" placeholder="例：22" id="regAge" min="16" max="60" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">性别</label>
+              <div class="gender-options">
+                <div class="gender-btn" id="genderFemale" onclick="selectGender('female')">👩 女</div>
+                <div class="gender-btn" id="genderMale" onclick="selectGender('male')">👨 男</div>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;border-radius:var(--radius-sm)" onclick="goRegStep(2)">下一步 →</button>
+        </div>
+
+        <!-- 步骤2：认证信息 -->
+        <div id="regStep2" style="display:none">
+          <div class="form-group">
+            <label class="form-label">🏫 学校（可选）</label>
+            <input class="form-input" type="text" placeholder="请输入学校名称" id="regSchool" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">📍 省份</label>
+              <select class="form-input" id="regProvince">
+                <option>广东省</option><option>北京市</option><option>上海市</option><option>江苏省</option><option>浙江省</option><option>湖北省</option><option>四川省</option><option>山东省</option><option>其他</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">🏙️ 城市</label>
+              <input class="form-input" type="text" placeholder="例：广州" id="regCity" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">✍️ 个性签名</label>
+            <input class="form-input" type="text" placeholder="说说你是个什么样的人~" id="regBio" />
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-outline" style="flex:1;padding:12px;border-radius:var(--radius-sm)" onclick="goRegStep(1)">← 上一步</button>
+            <button class="btn btn-primary" style="flex:2;padding:12px;font-size:15px;border-radius:var(--radius-sm)" onclick="goRegStep(3)">下一步 →</button>
+          </div>
+        </div>
+
+        <!-- 步骤3：兴趣标签 -->
+        <div id="regStep3" style="display:none">
+          <p style="font-size:14px;color:var(--gray);margin-bottom:16px">选择你感兴趣的活动类型（至少选3个）</p>
+          <div class="match-tags-select" id="regTagsContainer" style="max-height:300px;overflow-y:auto">
+            <!-- 动态生成 -->
+          </div>
+          <div style="display:flex;gap:10px;margin-top:20px">
+            <button class="btn btn-outline" style="flex:1;padding:12px;border-radius:var(--radius-sm)" onclick="goRegStep(2)">← 上一步</button>
+            <button class="btn btn-primary" style="flex:2;padding:12px;font-size:15px;border-radius:var(--radius-sm)" onclick="doRegister()">🎉 完成注册</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 推广落地页（v2.0 新增） ===== -->
+<div class="page" id="page-promo">
+  <div class="promo-page">
+    <div class="promo-hero">
+      <div style="font-size:48px;margin-bottom:12px">🤝</div>
+      <h2>邀请好友加入搭伙<br>一起找到同频搭子！</h2>
+      <p>扫码或分享链接，让更多人注册使用<br>人越多，你找到好搭子的概率越高 ✨</p>
+      <div class="promo-qr-area">
+        <div class="qr-box">
+          <div class="qr-code" id="qrCodeBox">
+            <canvas id="qrCanvas" width="120" height="120"></canvas>
+          </div>
+          <div class="qr-label">扫码进入搭伙</div>
+          <div class="qr-sub">微信扫一扫</div>
+        </div>
+        <div style="color:rgba(255,255,255,0.7);font-size:13px;text-align:left;max-width:200px">
+          <p style="margin-bottom:8px">🎯 <strong style="color:white">目标用户</strong></p>
+          <p style="margin-bottom:6px">• 在校大学生、研究生</p>
+          <p style="margin-bottom:6px">• 刚到新城市的年轻人</p>
+          <p style="margin-bottom:6px">• 喜欢社交但缺少伴侣的你</p>
+          <p style="margin-bottom:6px">• 运动/文艺/吃货爱好者</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 数据统计 -->
+    <div class="promo-stats">
+      <div class="promo-stat">
+        <div class="num" id="statUsers">127</div>
+        <div class="lbl">已注册用户</div>
+      </div>
+      <div class="promo-stat">
+        <div class="num" id="statPostsTotal">89</div>
+        <div class="lbl">搭子帖子</div>
+      </div>
+      <div class="promo-stat">
+        <div class="num" id="statMatched">43</div>
+        <div class="lbl">成功配对</div>
+      </div>
+    </div>
+
+    <!-- 邀请码 -->
+    <div class="invite-card">
+      <h3>🎁 专属邀请码</h3>
+      <div class="invite-code-wrap">
+        <div class="invite-code" id="myInviteCode">DAHU2026</div>
+        <button class="copy-btn" onclick="copyInviteCode()">复制</button>
+      </div>
+      <ul class="invite-tips">
+        <li>📱 分享邀请码给朋友，对方注册时填写可解锁「优质搭子」优先推荐</li>
+        <li>🎉 每邀请1人成功注册，你的信誉分 +0.1，最高提升至 5.0 满分</li>
+        <li>👑 累计邀请5人，解锁「搭子达人」专属标识</li>
+      </ul>
+    </div>
+
+    <!-- 如何推广 -->
+    <div class="promo-steps">
+      <h3>🚀 三步推广，快速积累用户</h3>
+      <div class="promo-step-list">
+        <div class="promo-step-item">
+          <div class="promo-step-icon">📱</div>
+          <strong>Step 1：扫码体验</strong>
+          <span>把二维码发给朋友，让他们先扫码看看</span>
+        </div>
+        <div class="promo-step-item">
+          <div class="promo-step-icon">💬</div>
+          <strong>Step 2：群里分享</strong>
+          <span>发到班群、宿舍群、兴趣群，快速扩散</span>
+        </div>
+        <div class="promo-step-item">
+          <div class="promo-step-icon">🌟</div>
+          <strong>Step 3：发布需求</strong>
+          <span>自己先发一条搭子帖，让平台活跃起来</span>
+        </div>
+        <div class="promo-step-item">
+          <div class="promo-step-icon">📣</div>
+          <strong>Step 4：口碑传播</strong>
+          <span>成功配对后分享体验，带动更多用户来</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分享按钮 -->
+    <div class="section-card">
+      <h3>📤 一键分享给朋友</h3>
+      <div class="share-btns">
+        <button class="share-btn share-wechat" onclick="shareWeChat()">💚 分享到微信</button>
+        <button class="share-btn share-link" onclick="copyShareLink()">🔗 复制推广链接</button>
+        <button class="share-btn share-poster" onclick="generatePoster()">🖼️ 生成推广海报</button>
+      </div>
+    </div>
+
+    <!-- 推广文案模板 -->
+    <div class="section-card">
+      <h3>✍️ 推广文案模板（直接复制发群）</h3>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:var(--light-gray);border-radius:var(--radius-sm);padding:14px;font-size:13px;color:var(--dark);line-height:1.7;position:relative">
+          <div style="position:absolute;top:10px;right:10px">
+            <button class="copy-btn" style="font-size:11px;padding:4px 10px" onclick="copyText(this.parentElement.parentElement.querySelector('p').textContent)">复制</button>
+          </div>
+          <p>🤝 强推一个找搭子的神器！<br>刚到新地方不知道找谁一起运动/逛街/吃饭？<br>在【搭伙】上选你感兴趣的标签，系统直接给你匹配附近同频的人！<br>🏸羽毛球 📸拍照 🌳公园 🎤唱歌 都有！<br>链接👉 http://127.0.0.1:8080 （邀请码：DAHU2026）</p>
+        </div>
+        <div style="background:var(--light-gray);border-radius:var(--radius-sm);padding:14px;font-size:13px;color:var(--dark);line-height:1.7;position:relative">
+          <div style="position:absolute;top:10px;right:10px">
+            <button class="copy-btn" style="font-size:11px;padding:4px 10px" onclick="copyText(this.parentElement.parentElement.querySelector('p').textContent)">复制</button>
+          </div>
+          <p>啊啊啊终于有人做这个了！！<br>找不到搭子的救星来了——【搭伙】<br>按兴趣配对，不尬聊，安全认证，约出来就是同频好友<br>大家快来注册，人多才好玩！🥳</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 发布弹窗 ===== -->
+<div class="modal-overlay" id="publishModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📢 发布搭子需求</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">活动类型</label>
+      <div class="filter-bar" style="padding:8px;gap:6px">
+        <span class="filter-chip" id="modalTagSport" onclick="selectModalTag('sport',this)">🏅 运动</span>
+        <span class="filter-chip" id="modalTagArt" onclick="selectModalTag('art',this)">🎨 文艺</span>
+        <span class="filter-chip" id="modalTagOutdoor" onclick="selectModalTag('outdoor',this)">🌿 户外</span>
+        <span class="filter-chip" id="modalTagFood" onclick="selectModalTag('food',this)">🍜 吃喝</span>
+        <span class="filter-chip" id="modalTagStudy" onclick="selectModalTag('study',this)">📖 学习</span>
+        <span class="filter-chip" id="modalTagGame" onclick="selectModalTag('game',this)">🎮 游戏</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">标题</label>
+      <input class="form-input" type="text" placeholder="例：找羽毛球搭子，周末打球" id="postTitle" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">详细描述</label>
+      <textarea class="form-input" rows="3" placeholder="描述一下你的需求，技能水平、人数、地点等..." id="postDesc" style="resize:none"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">活动时间</label>
+      <div class="time-options">
+        <div class="time-opt" onclick="selectTimeOpt(this)">今晚</div>
+        <div class="time-opt" onclick="selectTimeOpt(this)">明天</div>
+        <div class="time-opt" onclick="selectTimeOpt(this)">本周末</div>
+        <div class="time-opt" onclick="selectTimeOpt(this)">工作日</div>
+        <div class="time-opt" onclick="selectTimeOpt(this)">下周末</div>
+        <div class="time-opt" onclick="selectTimeOpt(this)">时间灵活</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">人数需求</label>
+        <select class="form-input" id="postCount">
+          <option>1人</option><option>2人</option><option>3-5人</option><option>5人以上</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">性别偏好</label>
+        <select class="form-input" id="postGender">
+          <option>不限</option><option>限女生</option><option>限男生</option><option>同性别</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;border-radius:var(--radius-sm)" onclick="publishPost()">🚀 发布</button>
+  </div>
+</div>
+
+<script>
+// ===== 数据 =====
+const allTags = [
+  {id:'badminton', label:'🏸 羽毛球', type:'sport'},
+  {id:'basketball', label:'🏀 篮球', type:'sport'},
+  {id:'football', label:'⚽ 足球', type:'sport'},
+  {id:'run', label:'🏃 跑步', type:'sport'},
+  {id:'swim', label:'🏊 游泳', type:'sport'},
+  {id:'cycling', label:'🚴 骑行', type:'sport'},
+  {id:'gym', label:'💪 健身', type:'sport'},
+  {id:'pingpong', label:'🏓 乒乓球', type:'sport'},
+  {id:'yoga', label:'🧘 瑜伽', type:'sport'},
+  {id:'pindou', label:'🎨 拼豆', type:'art'},
+  {id:'sing', label:'🎤 唱歌', type:'art'},
+  {id:'photo', label:'📸 拍照', type:'art'},
+  {id:'draw', label:'🖌️ 绘画', type:'art'},
+  {id:'dance', label:'💃 舞蹈', type:'art'},
+  {id:'instrument', label:'🎸 乐器', type:'art'},
+  {id:'craft', label:'✂️ 手工', type:'art'},
+  {id:'park', label:'🌳 逛公园', type:'outdoor'},
+  {id:'camp', label:'⛺ 露营', type:'outdoor'},
+  {id:'hike', label:'🥾 徒步', type:'outdoor'},
+  {id:'travel', label:'✈️ 旅行', type:'outdoor'},
+  {id:'shop', label:'🛍️ 逛街', type:'outdoor'},
+  {id:'museum', label:'🏛️ 看展', type:'outdoor'},
+  {id:'movie', label:'🎬 观影', type:'food'},
+  {id:'food', label:'🍣 美食探店', type:'food'},
+  {id:'tea', label:'☕ 下午茶', type:'food'},
+  {id:'bbq', label:'🍖 烧烤', type:'food'},
+  {id:'escape', label:'🔐 密室逃脱', type:'food'},
+  {id:'board', label:'🎲 桌游', type:'food'},
+  {id:'script', label:'🎭 剧本杀', type:'food'},
+  {id:'study', label:'📝 自习', type:'study'},
+  {id:'gaokao', label:'🎓 考研', type:'study'},
+  {id:'lang', label:'🗣️ 语言交流', type:'study'},
+  {id:'thesis', label:'📄 论文互助', type:'study'},
+  {id:'job', label:'💼 求职', type:'study'},
+  {id:'game', label:'🕹️ 网游', type:'game'},
+  {id:'mobile', label:'📱 手游', type:'game'},
+  {id:'chess', label:'♟️ 棋牌', type:'game'},
+];
+
+// 模拟用户数据
+const mockUsers = [
+  {id:1, name:'小鱼儿', gender:'female', age:22, school:'华南师范大学', city:'广州', tags:['badminton','photo','park'], emoji:'🐟', color:'#FF6B6B', rating:4.8, buddyCount:12},
+  {id:2, name:'阿强', gender:'male', age:24, school:'中山大学', city:'广州', tags:['basketball','football','run'], emoji:'💪', color:'#3B82F6', rating:4.9, buddyCount:23},
+  {id:3, name:'彩虹糖', gender:'female', age:21, school:'广州大学', city:'广州', tags:['pindou','craft','tea'], emoji:'🌈', color:'#A855F7', rating:5.0, buddyCount:8},
+  {id:4, name:'奔跑的蜗牛', gender:'male', age:25, school:'暨南大学', city:'广州', tags:['run','cycling','hike'], emoji:'🐌', color:'#10B981', rating:4.7, buddyCount:18},
+  {id:5, name:'糖糖', gender:'female', age:20, school:'华南理工大学', city:'广州', tags:['sing','dance','script'], emoji:'🍬', color:'#EC4899', rating:4.9, buddyCount:31},
+  {id:6, name:'书虫', gender:'male', age:23, school:'广东外语外贸大学', city:'广州', tags:['study','lang','thesis'], emoji:'📚', color:'#1565C0', rating:5.0, buddyCount:6},
+  {id:7, name:'米粒', gender:'female', age:22, school:'华南农业大学', city:'广州', tags:['food','tea','museum'], emoji:'🍚', color:'#F57F17', rating:4.6, buddyCount:15},
+  {id:8, name:'游侠', gender:'male', age:26, school:'广州医科大学', city:'广州', tags:['travel','camp','hike'], emoji:'🗺️', color:'#2E7D32', rating:4.8, buddyCount:27},
+];
+
+// 模拟发帖数据
+let posts = [
+  {id:1, user:mockUsers[0], type:'sport', tag:'badminton', title:'找羽毛球搭子！一起周末去打球🏸', desc:'大学校内羽毛球场，我有拍子，技术业余水平，欢迎同水平小伙伴，女生优先', time:'周末', count:'1-2人', gender:'不限', likes:12},
+  {id:2, user:mockUsers[4], type:'art', tag:'sing', title:'🎤 征K歌搭子，欢乐局！', desc:'包厢已订好，还差2人，价格AA，唱流行/粤语均可，气氛轻松不尬聊', time:'今晚', count:'2人', gender:'不限', likes:23},
+  {id:3, user:mockUsers[2], type:'art', tag:'pindou', title:'拼豆搭子+1！一起手工下午茶☕', desc:'想找志同道合的拼豆爱好者，周末下午一起拼豆，喝下午茶，互相学图案', time:'本周末', count:'1-2人', gender:'限女生', likes:34},
+  {id:4, user:mockUsers[6], type:'food', tag:'food', title:'📸 广州美食探店，拍照搭子！', desc:'本周末想去逛珠江新城，拍OOTD+美食探店，求同频摄影爱好者（懂构图加分）', time:'本周末', count:'1人', gender:'不限', likes:18},
+  {id:5, user:mockUsers[3], type:'outdoor', tag:'hike', title:'⛰️ 白云山徒步，招募同伴！', desc:'周日早上8点集合，估计3小时，带水就行，适合所有体能水平，有同行更安全', time:'本周末', count:'3-5人', gender:'不限', likes:41},
+  {id:6, user:mockUsers[1], type:'sport', tag:'basketball', title:'三对三篮球，缺1人！🏀', desc:'已有5人组队，还缺一个后卫，不限水平，就是来玩的，周五晚上7点', time:'明天', count:'1人', gender:'限男生', likes:7},
+  {id:7, user:mockUsers[5], type:'study', tag:'study', title:'研究生自习搭子，互相监督📝', desc:'每天晚上7-10点，图书馆四楼，找有相似作息的研究生同学一起自习，不用说话', time:'时间灵活', count:'1-2人', gender:'不限', likes:55},
+  {id:8, user:mockUsers[7], type:'outdoor', tag:'travel', title:'✈️ 五一周边游搭子！', desc:'想去韶关丹霞山2天1夜，AA制，喜欢爬山/风景/拍照的小伙伴来！已做好攻略', time:'下周末', count:'2-4人', gender:'不限', likes:62},
+];
+
+// 消息数据
+const mockMsgs = [
+  {id:1, user:mockUsers[0], lastMsg:'好呀！周六见🏸', time:'10:23', unread:2, chat:[
+    {from:'other', text:'你好！看到你发的羽毛球帖子，我也想一起玩！'},
+    {from:'me', text:'太好了！你是什么水平呀？'},
+    {from:'other', text:'业余水平，和你差不多～'},
+    {from:'me', text:'那完美！周六下午有空吗？'},
+    {from:'other', text:'好呀！周六见🏸'},
+  ]},
+  {id:2, user:mockUsers[4], lastMsg:'已发过去，快来确认～', time:'昨天', unread:0, chat:[
+    {from:'other', text:'嗨！我是糖糖，你的K歌帖子我想参加'},
+    {from:'me', text:'欢迎欢迎！已经预订了今晚8点的包厢'},
+    {from:'other', text:'已发过去，快来确认～'},
+  ]},
+  {id:3, user:mockUsers[7], lastMsg:'丹霞山的攻略我发给你！', time:'昨天', unread:1, chat:[
+    {from:'other', text:'嗨，我也想去丹霞山！'},
+    {from:'me', text:'太棒了！你之前去过吗？'},
+    {from:'other', text:'丹霞山的攻略我发给你！'},
+  ]},
+];
+
+// ===== 状态 =====
+let currentUser = null;
+let selectedGender = '';
+let selectedRegTags = [];
+let selectedMatchTags = [];
+let selectedModalTag = '';
+let selectedTimeOpt = null;
+let currentChat = null;
+let filteredType = 'all';
+
+// ===== 初始化 =====
+window.onload = function() {
+  renderCards(posts);
+  renderMatchTags();
+  renderRegTags();
+  renderMsgList();
+};
+
+// ===== 页面切换 =====
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function setActiveTab(el) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ===== 登录相关 =====
+function setLoginMode(mode) {
+  const isLogin = mode === 'login';
+  document.getElementById('loginTab').classList.toggle('active', isLogin);
+  document.getElementById('registerTab').classList.toggle('active', !isLogin);
+  document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+  if (!isLogin) { goRegStep(1); }
+  if (document.getElementById('page-auth').classList.contains('active')) showPage('auth');
+}
+
+function doLogin() {
+  const acc = document.getElementById('loginAccount').value;
+  if (!acc) { showToast('请输入账号'); return; }
+  // 模拟登录成功
+  currentUser = {name: acc.includes('@') ? acc.split('@')[0] : acc, emoji:'😊', tags:['photo','park','study']};
+  updateNavAfterLogin();
+  showPage('square');
+  setActiveTab(document.querySelectorAll('.nav-tab')[1]);
+  showToast('🎉 登录成功，欢迎回来！');
+}
+
+function updateNavAfterLogin() {
+  const name = currentUser.name;
+  document.getElementById('navActions').innerHTML = `
+    <div class="user-avatar" onclick="showPage('profile');setActiveTab(document.querySelectorAll('.nav-tab')[3]||document.querySelectorAll('.nav-tab')[0])" title="${name}">
+      ${name.charAt(0).toUpperCase()}
+    </div>
+  `;
+  document.getElementById('profileNameDisplay').textContent = name;
+}
+
+// ===== 注册步骤 =====
+function selectGender(g) {
+  selectedGender = g;
+  document.getElementById('genderFemale').classList.toggle('active', g === 'female');
+  document.getElementById('genderMale').classList.toggle('active', g === 'male');
+}
+
+function goRegStep(step) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('regStep' + i);
+    if(el) el.style.display = i === step ? 'block' : 'none';
+    const s = document.getElementById('step' + i);
+    if(s) { s.classList.remove('active','done'); if(i < step) s.classList.add('done'); else if(i === step) s.classList.add('active'); }
+  });
+}
+
+function renderRegTags() {
+  const c = document.getElementById('regTagsContainer');
+  c.innerHTML = allTags.map(t => `
+    <span class="match-tag" id="regtag_${t.id}" onclick="toggleRegTag('${t.id}',this)">${t.label}</span>
+  `).join('');
+}
+
+function toggleRegTag(id, el) {
+  if(selectedRegTags.includes(id)) {
+    selectedRegTags = selectedRegTags.filter(x => x !== id);
+    el.classList.remove('selected');
+  } else {
+    selectedRegTags.push(id);
+    el.classList.add('selected');
+  }
+}
+
+function doRegister() {
+  const nick = document.getElementById('regNickname').value;
+  if(!nick) { showToast('请填写昵称'); return; }
+  if(selectedRegTags.length < 3) { showToast('请至少选择3个兴趣标签'); return; }
+  const school = document.getElementById('regSchool').value || '未填写';
+  const city = document.getElementById('regCity').value || '未知城市';
+  const bio = document.getElementById('regBio').value || '';
+  currentUser = {name: nick, school, city, bio, tags: selectedRegTags, emoji:'🎉'};
+  updateNavAfterLogin();
+  const tagLabels = selectedRegTags.slice(0,3).map(id => allTags.find(t=>t.id===id)?.label || id);
+  document.getElementById('profileTagsDisplay').innerHTML = tagLabels.map(t=>`<span class="profile-tag">${t}</span>`).join('');
+  document.getElementById('profileSubDisplay').textContent = `🏫 ${school} · 📍 ${city}`;
+  document.getElementById('profileBioDisplay').textContent = bio || '这个人很神秘，什么都没留下 ✨';
+  document.getElementById('profileAvatarDisplay').textContent = nick.charAt(0);
+  showPage('square');
+  setActiveTab(document.querySelectorAll('.nav-tab')[1]);
+  showToast('🎉 注册成功，欢迎加入搭伙！');
+}
+
+// ===== 广场/卡片 =====
+function renderCards(data) {
+  const typeColors = {sport:'sport', art:'art', outdoor:'outdoor', food:'food', study:'study', game:'game'};
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = data.map(p => `
+    <div class="buddy-card" onclick="showToast('查看详情功能开发中~')">
+      <div class="card-banner ${p.type}">
+        <span class="card-tag-badge">${getTagLabel(p.tag)}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-user">
+          <div class="card-avatar" style="background:linear-gradient(135deg,${p.user.color},${p.user.color}88)">${p.user.emoji || p.user.name.charAt(0)}</div>
+          <div>
+            <div class="card-name">${p.user.name}</div>
+            <div class="card-meta">${p.user.school || ''} · ${getRatingStars(p.user.rating)} ${p.user.rating}</div>
+          </div>
+        </div>
+        <div class="card-title">${p.title}</div>
+        <div class="card-desc">${p.desc}</div>
+        <div class="card-info">
+          <span class="card-info-item">⏰ ${p.time}</span>
+          <span class="card-info-item">👥 ${p.count}</span>
+          <span class="card-info-item">⚤ ${p.gender}</span>
+        </div>
+        <div class="card-actions">
+          <button class="card-btn card-btn-primary" onclick="event.stopPropagation();sendBuddy(${p.id})">🙋 我想一起</button>
+          <button class="card-btn card-btn-secondary" onclick="event.stopPropagation();likePost(${p.id},this)">❤️ ${p.likes}</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getTagLabel(tagId) {
+  const t = allTags.find(x=>x.id===tagId);
+  return t ? t.label : tagId;
+}
+
+function getRatingStars(r) {
+  const full = Math.floor(r); const half = r % 1 >= 0.5;
+  return '⭐'.repeat(full) + (half ? '✨' : '');
+}
+
+function likePost(id, btn) {
+  const p = posts.find(x=>x.id===id);
+  if(p) { p.likes++; btn.textContent = `❤️ ${p.likes}`; }
+  showToast('已点赞 ❤️');
+}
+
+function sendBuddy(id) {
+  if(!currentUser) { showToast('请先登录再联系搭子～'); showPage('auth'); return; }
+  showToast('已发送搭伙请求！等待对方回复 🎉');
+}
+
+function filterCards(type, el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  filteredType = type;
+  if(type === 'all') { renderCards(posts); return; }
+  if(type === 'nearby') { renderCards(posts.slice(0,5)); showToast('已按距离排序 📍'); return; }
+  renderCards(posts.filter(p => p.type === type));
+}
+
+function quickSearch(el, keyword) {
+  document.querySelectorAll('.tag-pill').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected');
+  showPage('square');
+  setActiveTab(document.querySelectorAll('.nav-tab')[1]);
+  const matched = posts.filter(p => p.title.includes(keyword) || p.desc.includes(keyword) || getTagLabel(p.tag).includes(keyword));
+  renderCards(matched.length ? matched : posts);
+  showToast(`正在搜索「${keyword}」相关搭子～`);
+}
+
+// ===== 发布弹窗 =====
+function openModal() {
+  if(!currentUser) { showToast('请先登录才能发布需求'); showPage('auth'); return; }
+  document.getElementById('publishModal').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('publishModal').classList.remove('show');
+}
+function selectModalTag(type, el) {
+  document.querySelectorAll('#publishModal .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  selectedModalTag = type;
+}
+function selectTimeOpt(el) {
+  if(selectedTimeOpt) selectedTimeOpt.classList.remove('selected');
+  el.classList.add('selected');
+  selectedTimeOpt = el;
+}
+function publishPost() {
+  const title = document.getElementById('postTitle').value;
+  const desc = document.getElementById('postDesc').value;
+  if(!title || !desc) { showToast('请填写标题和描述'); return; }
+  if(!selectedModalTag) { showToast('请选择活动类型'); return; }
+  const time = selectedTimeOpt ? selectedTimeOpt.textContent : '时间灵活';
+  const count = document.getElementById('postCount').value;
+  const gender = document.getElementById('postGender').value;
+  const newPost = {
+    id: posts.length + 1, user: {name: currentUser.name, school:'我的学校', city:'广州', emoji:'😊', color:'#FF6B6B', rating:5.0, buddyCount:0},
+    type: selectedModalTag, tag: allTags.find(t=>t.type===selectedModalTag)?.id || 'other',
+    title, desc, time, count, gender, likes:0
+  };
+  posts.unshift(newPost);
+  renderCards(posts);
+  closeModal();
+  document.getElementById('statPosts').textContent = (parseInt(document.getElementById('statPosts').textContent)||0)+1;
+  showToast('🚀 发布成功！等待搭子来联系你');
+  document.getElementById('postTitle').value = '';
+  document.getElementById('postDesc').value = '';
+}
+
+// ===== 匹配 =====
+function renderMatchTags() {
+  const c = document.getElementById('matchTagsContainer');
+  c.innerHTML = allTags.map(t => `
+    <span class="match-tag" onclick="toggleMatchTag('${t.id}',this)">${t.label}</span>
+  `).join('');
+}
+
+function toggleMatchTag(id, el) {
+  if(selectedMatchTags.includes(id)) {
+    selectedMatchTags = selectedMatchTags.filter(x=>x!==id);
+    el.classList.remove('selected');
+  } else {
+    selectedMatchTags.push(id);
+    el.classList.add('selected');
+  }
+}
+
+function doMatch() {
+  if(selectedMatchTags.length === 0) { showToast('请先选择感兴趣的标签'); return; }
+  const scored = mockUsers.map(u => {
+    const common = u.tags.filter(t => selectedMatchTags.includes(t));
+    return {...u, score: Math.round(common.length / Math.max(selectedMatchTags.length, u.tags.length) * 100 + Math.random()*10)};
+  }).filter(u => u.score > 0).sort((a,b) => b.score - a.score);
+  const results = scored.length ? scored : mockUsers.slice(0,4).map(u=>({...u, score: Math.round(60+Math.random()*30)}));
+  document.getElementById('matchResults').innerHTML = results.map(u => `
+    <div class="match-person">
+      <div class="match-avatar" style="background:linear-gradient(135deg,${u.color},${u.color}88)">${u.emoji}</div>
+      <div class="match-score">匹配度 ${Math.min(u.score,99)}%</div>
+      <div class="match-name">${u.name}</div>
+      <div class="match-info">${u.gender==='female'?'👩':'👨'} ${u.age}岁 · ${u.school || u.city}</div>
+      <div class="match-tags">
+        ${u.tags.slice(0,3).map(t=>`<span class="match-tag-sm">${getTagLabel(t)}</span>`).join('')}
+      </div>
+      <div class="match-rating">${getRatingStars(u.rating)} <span style="font-size:12px;color:var(--gray);margin-left:4px">${u.rating}分 · ${u.buddyCount}次搭子</span></div>
+      <button class="btn-connect" onclick="startChat(${u.id})">💬 联系TA</button>
+    </div>
+  `).join('');
+  showToast(`已找到 ${results.length} 个匹配搭子！`);
+}
+
+function startChat(userId) {
+  if(!currentUser) { showToast('请先登录'); showPage('auth'); return; }
+  showPage('messages');
+  setActiveTab(document.querySelectorAll('.nav-tab')[3]);
+  const u = mockUsers.find(x=>x.id===userId);
+  if(u) {
+    const existing = mockMsgs.find(m=>m.user.id===userId);
+    if(existing) openChat(existing.id);
+    else showToast(`向 ${u.name} 发送了打招呼消息！`);
+  }
+}
+
+// ===== 消息 =====
+function renderMsgList() {
+  document.getElementById('msgList').innerHTML = mockMsgs.map(m => `
+    <div class="msg-item" id="msgItem_${m.id}" onclick="openChat(${m.id})">
+      <div class="msg-item-avatar" style="background:linear-gradient(135deg,${m.user.color},${m.user.color}88)">${m.user.emoji}</div>
+      <div class="msg-item-info">
+        <div class="msg-item-name">
+          ${m.user.name}
+          <span class="msg-item-time">${m.time}</span>
+        </div>
+        <div class="msg-item-last">${m.lastMsg}${m.unread>0?`<span class="msg-badge" style="float:right">${m.unread}</span>`:''}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openChat(id) {
+  const m = mockMsgs.find(x=>x.id===id);
+  if(!m) return;
+  currentChat = id;
+  document.querySelectorAll('.msg-item').forEach(el=>el.classList.remove('active'));
+  const item = document.getElementById('msgItem_'+id);
+  if(item) item.classList.add('active');
+  m.unread = 0;
+  renderMsgList();
+  document.getElementById('chatArea').innerHTML = `
+    <div class="chat-header">
+      <div class="chat-header-avatar" style="background:linear-gradient(135deg,${m.user.color},${m.user.color}88)">${m.user.emoji}</div>
+      <div class="chat-header-info">
+        <strong>${m.user.name}</strong>
+        <span>● 在线</span>
+      </div>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      ${m.chat.map(c=>`
+        <div class="chat-bubble ${c.from}">
+          <div class="bubble-text">${c.text}</div>
+          <div class="bubble-time">${c.from==='me'?'我':'对方'} · 刚刚</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="chat-input-area">
+      <input class="chat-input" type="text" placeholder="说点什么..." id="chatInput" onkeydown="if(event.key==='Enter')sendMsg(${id})" />
+      <button class="chat-send" onclick="sendMsg(${id})">发送</button>
+    </div>
+  `;
+  const msgs = document.getElementById('chatMsgs');
+  if(msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function sendMsg(id) {
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if(!text) return;
+  const m = mockMsgs.find(x=>x.id===id);
+  m.chat.push({from:'me', text});
+  m.lastMsg = text;
+  inp.value = '';
+  const msgs = document.getElementById('chatMsgs');
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble me';
+  bubble.innerHTML = `<div class="bubble-text">${text}</div><div class="bubble-time">我 · 刚刚</div>`;
+  msgs.appendChild(bubble);
+  msgs.scrollTop = msgs.scrollHeight;
+  renderMsgList();
+  // 模拟回复
+  setTimeout(() => {
+    const replies = ['好的，已收到！😊', '太棒了，期待见面！', '没问题，一起搭伙！🎉', '好呀好呀！'];
+    const reply = replies[Math.floor(Math.random()*replies.length)];
+    m.chat.push({from:'other', text:reply});
+    m.lastMsg = reply;
+    const rb = document.createElement('div');
+    rb.className = 'chat-bubble other';
+    rb.innerHTML = `<div class="bubble-text">${reply}</div><div class="bubble-time">对方 · 刚刚</div>`;
+    msgs.appendChild(rb);
+    msgs.scrollTop = msgs.scrollHeight;
+    renderMsgList();
+  }, 1500);
+}
+
+// ===== 工具 =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// 点击遮罩关闭弹窗
+document.getElementById('publishModal').addEventListener('click', function(e) {
+  if(e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
